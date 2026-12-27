@@ -1,0 +1,20 @@
+name: build
+on: [push, workflow_dispatch]
+jobs:
+  ps2:
+    runs-on: ubuntu-latest
+    container: ps2dev/ps2dev:latest
+    steps:
+      - run: apk add --no-cache build-base xorriso
+      - uses: actions/checkout@v4
+      - run: make
+      - run: |
+          cp gelut.elf GELUT.ELF
+          printf 'BOOT2 = cdrom0:\\GELUT.ELF;1\r\nVER = 1.00\r\nVMODE = NTSC\r\n' > SYSTEM.CNF
+          xorriso -as mkisofs -o gelut.iso SYSTEM.CNF GELUT.ELF
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gelut
+          path: |
+            gelut.elf
+            gelut.iso
