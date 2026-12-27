@@ -4,6 +4,7 @@
 #include <libpad.h>
 #include <gsKit.h>
 #include <dmaKit.h>
+#include "analog.h"
 #include "sound.h"
 #define LANGIT (tema == 1 ? rgb(230, 90, 30) : tema == 2 ? rgb(10, 130, 110) : rgb(120, 20, 100))
 
@@ -269,7 +270,7 @@ static void hud(Fighter *p, Fighter *c) {
 }
 
 int main(void) {
-    struct padButtonStatus btn;
+    struct padButtonStatus btn = {0};
     Fighter p = {0}, c = {0};
     u32 pad = 0, old = 0;
     int mode = TITLE, timer = 0, round = 1, i;
@@ -297,6 +298,7 @@ int main(void) {
         old = pad; pad = 0;
         if ((state == PAD_STATE_STABLE || state == PAD_STATE_FINDCTP1) && padRead(0, 0, &btn))
             pad = 0xffff ^ btn.btns;
+        analog(state, &btn, &pad);
         u32 tekan = pad & ~old;
         frame++; timer++;
 
