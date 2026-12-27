@@ -5,6 +5,7 @@
 #include <gsKit.h>
 #include <dmaKit.h>
 #include "sound.h"
+#define LANGIT (tema == 1 ? rgb(230, 90, 30) : tema == 2 ? rgb(10, 130, 110) : rgb(120, 20, 100))
 
 #define ABS(a) ((a) < 0 ? -(a) : (a))
 #define NP 80
@@ -23,7 +24,7 @@ static char padBuf[256] __attribute__((aligned(64)));
 static Part part[NP];
 static Ball ball[2];
 static float ox, oy;
-static int shake, stop, frame;
+static int shake, stop, frame, waktu, tema;
 static u32 seed = 12345;
 
 static int rnd(int n) { seed = seed * 1103515245 + 12345; return (seed >> 16) % n; }
@@ -48,11 +49,11 @@ static void line(float x1, float y1, float x2, float y2, u64 c) {
 
 /* font pixel 3x5 */
 static void text(const char *s, float cx, float y, float sz, u64 c) {
-    static const char *keys = "ABCDEFGHIKLMNOPRSTUWXY123";
+    static const char *keys = "ABCDEFGHIKLMNOPRSTUWXY1230456789";
     static const int gl[] = {
         025755,065656,034443,065556,074647,074644,034553,055755,072227,055655,
         044447,057755,065555,075557,075744,065655,034216,072222,055557,055775,
-        055255,055222,026227,061247,061216 };
+        055255,055222,026227,061247,061216,075557,055711,074717,074757,071111,075757,075717 };
     int len = 0, i, k, r, col;
     while (s[len]) len++;
     float x = cx - (len * 4 - 1) * sz / 2;
@@ -212,12 +213,13 @@ static void newRound(Fighter *p, Fighter *c) {
     ball[0].on = ball[1].on = 0;
     for (i = 0; i < NP; i++) part[i].life = 0;
     stop = shake = 0;
+    waktu = 60 * 60; tema = (w1 + w2) % 3;
 }
 
 static void arena(void) {
     int i;
     gsKit_prim_quad_gouraud(gs, 0, 0, 0, 300, 640, 0, 640, 300, 1,
-        rgb(8, 4, 30), rgb(120, 20, 100), rgb(8, 4, 30), rgb(120, 20, 100));
+        rgb(8, 4, 30), LANGIT, rgb(8, 4, 30), LANGIT);
     for (i = 0; i < 50; i++)
         rect((i * 137) % 640, 60 + (i * 53) % 150, 2, 2,
              (frame / 15 + i) % 7 ? rgb(200, 200, 230) : rgb(90, 90, 130));
@@ -251,6 +253,7 @@ static void hud(Fighter *p, Fighter *c) {
     if (c->hp > 0) rect(620 - c->hp * 2.6f, 28, c->hp * 2.6f, 18, rgb(250, 190, 30));
     if (p->en > 0) rect(20, 52, p->en * 1.6f, 8, p->en >= 50 ? rgb(60, 220, 255) : rgb(40, 90, 150));
     if (c->en > 0) rect(620 - c->en * 1.6f, 52, c->en * 1.6f, 8, c->en >= 50 ? rgb(255, 90, 40) : rgb(140, 60, 40));
+    { int d = (waktu + 59) / 60; char s[3] = { 48 + d / 10, 48 + d % 10, 0 }; text(s, 320, 28, 6, rgb(255, 255, 255)); }
     for (i = 0; i < 2; i++) {
         rect(262 - i * 20, 66, 12, 12, i < p->wins ? rgb(255, 230, 40) : rgb(80, 80, 90));
         rect(366 + i * 20, 66, 12, 12, i < c->wins ? rgb(255, 230, 40) : rgb(80, 80, 90));
@@ -344,6 +347,7 @@ int main(void) {
                     part[i].vy -= 0.006f;
                 }
         }
+        if (mode == PLAY && --waktu <= 0) { if (p.hp >= c.hp) c.hp = 0; else p.hp = 0; }
         if (mode == PLAY && (p.hp <= 0 || c.hp <= 0)) {
             if (c.hp <= 0) p.wins++; else c.wins++;
             mode = KO; timer = 0; shake = 24;
@@ -386,6 +390,7 @@ int main(void) {
                 text(timer < 70 ? s : "FIGHT", 320, 120, 14, rgb(255, 255, 255));
             }
             if (mode == KO) text("KO", 320, 110, 30, rgb(255, 60, 40));
+            if (mode == KO && (p.hp >= 100 || c.hp >= 100)) text("PERFECT", 320, 300, 10, rgb(255, 230, 40));
             if (mode == END) {
                 text(p.wins == 2 ? "YOU WIN" : "YOU LOSE", 320, 110, 16, rgb(255, 230, 40));
                 text("PRESS START", 320, 390, 7, rgb(255, 255, 255));

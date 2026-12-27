@@ -101,6 +101,7 @@ void snd_play(int id) {
     v[k].on = 1;
 }
 
+#include "musik.h"
 void snd_update(void) {
     static short out[CHUNK];
     int i, k;
@@ -113,6 +114,7 @@ void snd_update(void) {
                 mix += data[v[k].id][v[k].pos++];
                 if (v[k].pos >= len[v[k].id]) v[k].on = 0;
             }
+            mix += musik();
             if (mix > 32767) mix = 32767;
             if (mix < -32768) mix = -32768;
             out[i] = mix;
