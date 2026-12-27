@@ -1,8 +1,8 @@
 EE_BIN = gelut.elf
-EE_OBJS = main.o
+EE_OBJS = main.o sound.o audsrv_irx.o
 EE_INCS += -I$(GSKIT)/include
 EE_LDFLAGS += -L$(GSKIT)/lib
-EE_LIBS = -lgskit -ldmakit -lpad
+EE_LIBS = -lgskit -ldmakit -lpad -laudsrv -lpatches
 
 all: $(EE_BIN)
 

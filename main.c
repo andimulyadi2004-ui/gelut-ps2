@@ -4,6 +4,7 @@
 #include <libpad.h>
 #include <gsKit.h>
 #include <dmaKit.h>
+#include "sound.h"
 
 #define ABS(a) ((a) < 0 ? -(a) : (a))
 #define NP 80
@@ -141,6 +142,7 @@ static void damage(Fighter *a, Fighter *o, float dmg, float push, float lift) {
     spark(o->x, o->y + 1.4f, o->z - 0.4f, blok ? 6 : 18,
           blok ? rgb(120, 200, 255) : rgb(255, 220, 60));
     a->en += 9; if (a->en > 100) a->en = 100;
+    snd_play(blok ? S_TANGKIS : (dmg > 7 ? S_TENDANG : S_PUKUL));
     if (blok) return;
     a->combo = a->ctime > 0 ? a->combo + 1 : 1;
     a->ctime = 60;
@@ -152,6 +154,7 @@ static void attack(Fighter *f, int kind) {
     if (f->atk == 0 && !f->stun && !f->block) {
         f->atk = kind == UPPER ? 34 : 20;
         f->kind = kind;
+        snd_play(S_ANGIN);
     }
 }
 
@@ -160,6 +163,7 @@ static void special(Fighter *f, int i) {
     f->en -= 50; f->atk = 20; f->kind = PUKUL;
     Ball b = { f->x + f->face * 0.7f, f->y + 1.4f, f->z, (float)f->face, 1 };
     ball[i] = b;
+    snd_play(S_API);
 }
 
 static void update(Fighter *f, Fighter *o) {
@@ -272,6 +276,7 @@ int main(void) {
     SifLoadModule("rom0:PADMAN", 0, NULL);
     padInit(0);
     padPortOpen(0, 0, padBuf);
+    snd_init();
 
     gs = gsKit_init_global();
     gs->PSM = GS_PSM_CT24;
@@ -296,6 +301,7 @@ int main(void) {
             p.wins = c.wins = 0; round = 1;
             newRound(&p, &c); mode = INTRO; timer = 0;
         }
+        if (mode == INTRO && timer == 70) snd_play(S_BEL);
         if (mode == INTRO && timer > 110) { mode = PLAY; timer = 0; }
 
         int jalan = (mode == PLAY || (mode == KO && timer % 3 == 0));
@@ -341,6 +347,7 @@ int main(void) {
         if (mode == PLAY && (p.hp <= 0 || c.hp <= 0)) {
             if (c.hp <= 0) p.wins++; else c.wins++;
             mode = KO; timer = 0; shake = 24;
+            snd_play(S_KO);
         }
         if (mode == KO && timer > 180) {
             if (p.wins == 2 || c.wins == 2) mode = END;
@@ -384,6 +391,7 @@ int main(void) {
                 text("PRESS START", 320, 390, 7, rgb(255, 255, 255));
             }
         }
+        snd_update();
         gsKit_queue_exec(gs);
         gsKit_sync_flip(gs);
     }

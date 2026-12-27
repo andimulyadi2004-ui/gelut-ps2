@@ -7,7 +7,7 @@ jobs:
     steps:
       - run: apk add --no-cache build-base xorriso
       - uses: actions/checkout@v4
-      - run: make
+      - run: $PS2SDK/bin/bin2c $PS2SDK/iop/irx/audsrv.irx audsrv_irx.c audsrv_irx && make
       - run: |
           cp gelut.elf GELUT.ELF
           printf 'BOOT2 = cdrom0:\\GELUT.ELF;1\r\nVER = 1.00\r\nVMODE = NTSC\r\n' > SYSTEM.CNF
