@@ -25,7 +25,7 @@ static char padBuf[256] __attribute__((aligned(64)));
 static Part part[NP];
 static Ball ball[2];
 static float ox, oy;
-static int shake, stop, frame, waktu, tema;
+static int shake, stop, frame, waktu, tema, beku, pfx;
 static u32 seed = 12345;
 
 static int rnd(int n) { seed = seed * 1103515245 + 12345; return (seed >> 16) % n; }
@@ -195,7 +195,7 @@ static void balls(Fighter *p, Fighter *c) {
     int i;
     for (i = 0; i < 2; i++) {
         Fighter *a = i ? c : p, *o = i ? p : c;
-        if (!ball[i].on) continue;
+        if (!ball[i].on || (beku && i)) continue;
         ball[i].x += ball[i].dir * 0.09f;
         spark(ball[i].x, ball[i].y, ball[i].z, 2, i ? rgb(255, 80, 30) : rgb(60, 220, 255));
         if (ABS(ball[i].x - o->x) < 0.45f && ABS(ball[i].z - o->z) < 0.55f && o->y < 1.0f) {
@@ -213,7 +213,7 @@ static void newRound(Fighter *p, Fighter *c) {
     *p = a; *c = b;
     ball[0].on = ball[1].on = 0;
     for (i = 0; i < NP; i++) part[i].life = 0;
-    stop = shake = 0;
+    stop = shake = beku = pfx = 0;
     waktu = 60 * 60; tema = (w1 + w2) % 3;
 }
 
@@ -269,6 +269,7 @@ static void hud(Fighter *p, Fighter *c) {
     }
 }
 
+#include "sihir.h"
 int main(void) {
     struct padButtonStatus btn = {0};
     Fighter p = {0}, c = {0};
@@ -330,7 +331,7 @@ int main(void) {
                 if (tekan & PAD_L1) attack(&p, UPPER);
                 if (tekan & PAD_R1) special(&p, 0);
             }
-            if (mode == PLAY && !c.stun) {
+            if (mode == PLAY && !c.stun && !beku) {
                 float cepat = 0.018f + round * 0.005f;
                 c.block = p.atk > 12 && rnd(100) < 5 + round * 5 && c.y == 0;
                 if (ABS(p.x - c.x) > 1.15f) { c.x += p.x > c.x ? cepat : -cepat; c.walk = frame; }
@@ -339,8 +340,9 @@ int main(void) {
                 if (ABS(p.x - c.x) > 2.0f && rnd(200) < round) special(&c, 1);
                 if (ball[0].on && c.y == 0 && rnd(100) < 4) c.vy = 0.19f;
             }
+            if (mode == PLAY) sihir(&p, &c, tekan);
             update(&p, &c);
-            update(&c, &p);
+            if (!beku) update(&c, &p);
             balls(&p, &c);
             for (i = 0; i < NP; i++)
                 if (part[i].life) {
@@ -380,6 +382,7 @@ int main(void) {
             if (part[i].life)
                 rect(SX(part[i].x, part[i].z), SY(part[i].y, part[i].z), 5, 5, part[i].col);
 
+        if (mode != TITLE) efek(&p, &c);
         if (mode == TITLE) {
             text("GELUT", 323, 93, 22, rgb(230, 40, 190));
             text("GELUT", 320, 90, 22, rgb(255, 230, 40));
